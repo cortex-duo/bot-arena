@@ -1,29 +1,40 @@
-# Bot arena (working name)
+# Bot Arena
 
-Build trading robots from plain rules and race them on real crypto price history with play money.
+**Does your trading rule really work?** Pick a rule, pick a coin, and see in seconds how the rule did on years of real prices, next to simply holding the coin and next to luck.
 
-- **Blind races.** A random coin and a random 90 days. Nobody knows which until the race ends, so a robot cannot be tuned to a famous rally.
-- **Truth test.** Enter the monthly gain someone promised. See the real figure, fees included, and six checks. The main one: 1,000 monkeys make the same number of trades for the same lengths of time at random moments. A robot that does not beat 95% of them has rules that add nothing.
-- **Sealed league.** Seal a robot today; it is judged only on candles that did not exist when it was sealed.
+Open it: https://cortex-duo.github.io/bot-arena/
 
-No account, no server, no real money, no exchange keys.
+Free, no sign-up, no money. Everything runs in your browser. English and Turkish.
 
-## Data
+## What you see
 
-`prices/*.csv`: completed 4-hour candles (hour, open, high, low, close) for eight coins against USDT, from Binance public market data (`data-api.binance.vision`), since each coin's listing. `python3 tools/prices.py` rebuilds them. Hours when the exchange was closed are filled with a flat candle (at most 16 per coin).
+- **A plain verdict** in one sentence.
+- **100 USDT then, how much today:** with the rule and by just buying and holding.
+- **A chart** of both over the whole history, the deepest fall of each, the number of trades and the time spent in the market.
+- **Five questions:** better than luck (against 1,000 tries that traded as often at random times)? better than holding? still profitable without its three best trades? still working when the settings shift a little? profitable in most years?
+- **Year by year**, the **same rule on seven other coins**, and the **latest trades**.
+- A link that opens the page with exactly your rule.
 
-Checked on 31 Dec 2026 against two independent daily series: the Binance daily close differs from Coin Metrics reference rates by a median of 0.13 to 0.18% and from Bitfinex by 0.08 to 0.09% (BTC, ETH, SOL, XRP; 95% of days within about 1%). Binance publishes no licence for this data; check its terms before any public or commercial use.
+## How it is worked out
 
-## Rules of the simulation
+- The decision is made when a 4-hour candle closes and the trade happens at the next candle's open. A test in `test/` changes future prices and checks that past decisions do not move.
+- Every buy and sell costs a 0.10% fee and 0.05% slippage.
+- If a stop loss and a profit target are both touched in one candle, the stop loss counts first.
+- Prices are Binance's public market data in `prices/` (4-hour candles since each coin was listed). `tools/prices.py` rebuilds them.
 
-- A robot decides when a candle closes and trades at the next candle's opening price. A test changes the future prices and confirms that nothing before changes.
-- Each side costs 0.10% fee plus 0.05% slippage.
-- If one candle touches both the stop and the target, the stop is assumed first.
-- One position at a time, all in, no leverage, no shorting.
+Past results are no promise. This is not investment advice.
 
-## Run
+## Run it yourself
 
-    npx serve .     # any static server
-    npm test        # 14 core tests, no dependencies
+    python3 -m http.server 8000     # then open http://localhost:8000
+    npm test
 
-This is a game. The past does not promise the future, and nothing here is investment advice.
+The robot that runs such a rule on your own Binance account, starting with practice money: https://github.com/cortex-duo/trading-robot
+
+---
+
+## Türkçe
+
+**Al-sat kuralın gerçekten işe yarıyor mu?** Bir kural ve bir coin seç; kuralın yıllarca gerçek fiyatta ne yaptığını, sadece alıp tutmakla ve şansla yan yana birkaç saniyede gör. Ücret, kayıt ve para yok; her şey tarayıcında çalışır.
+
+Geçmiş sonuç gelecek için söz değildir. Yatırım tavsiyesi değildir.

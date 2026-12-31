@@ -1,0 +1,49 @@
+name: prices
+# Every night: fetch the newest 4-hour candles, check them, and publish them to the site.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/prices.yml
+permissions:
+  contents: write
+  pages: write
+concurrency: prices
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Remember how long each file was
+        run: wc -l prices/*.csv > /tmp/before.txt
+      - name: Fetch prices
+        run: python3 tools/prices.py
+      - name: Refuse a file that got shorter
+        run: |
+          wc -l prices/*.csv > /tmp/after.txt
+          python3 - <<'PY'
+          rows = lambda p: {l.split()[1]: int(l.split()[0]) for l in open(p) if 'total' not in l}
+          a, b = rows('/tmp/before.txt'), rows('/tmp/after.txt')
+          bad = [f for f in a if b.get(f, 0) < a[f]]
+          print({f: b[f] - a[f] for f in a})
+          raise SystemExit('shorter than before: ' + ', '.join(bad) if bad else 0)
+          PY
+      - name: Tests
+        run: npm test
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- prices; then echo "nothing new"; exit 0; fi
+          git config user.name "Cortexduo"
+          git config user.email "cortexduo@noreply.invalid"
+          git add prices
+          git commit -q -m "Prices up to $(date -u +%Y-%m-%d)"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent || echo "site build could not be requested"

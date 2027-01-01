@@ -2,7 +2,9 @@ name: prices
 # Every night: fetch the newest 4-hour candles, check them, and publish them to the site.
 on:
   schedule:
-    - cron: '17 2 * * *'
+    # Twice, because GitHub sometimes skips a scheduled run. The second finds nothing new if the first worked.
+    - cron: '43 0 * * *'
+    - cron: '37 5 * * *'
   workflow_dispatch:
   push:
     paths:
